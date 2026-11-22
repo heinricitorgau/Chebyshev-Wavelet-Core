@@ -32,7 +32,7 @@ from chebyshev_wavelet_py.config_loader import (
     load_config,
 )
 from chebyshev_wavelet_py.data_store import DataStore, DecisionRecord, DecisionStore
-from chebyshev_wavelet_py.execution_guard import PreTradeCostGuard
+from chebyshev_wavelet_py.execution_guard import CostGuardConfig, PreTradeCostGuard
 from chebyshev_wavelet_py.price_quality import (
     PriceQualityError,
     dividend_drag_spread,
@@ -49,6 +49,7 @@ from chebyshev_wavelet_py.extended_signals import (
     volatility_adjusted_signal,
 )
 from chebyshev_wavelet_py.risk_manager import RiskConfig, RiskManager
+from chebyshev_wavelet_py.signal_generator import CausalWaveletSignalGenerator
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -530,6 +531,41 @@ class TestRiskConfig:
     def test_invalid_risk_configuration_is_rejected(self, kwargs: dict) -> None:
         with pytest.raises(ValueError):
             RiskConfig(**kwargs)
+
+
+class TestNonFiniteConfiguration:
+    """``json.load`` accepts the literals ``NaN`` and ``Infinity``, so a
+    hand-edited ``config.json`` can hand any of these constructors a
+    non-finite float. ``x <= 0`` is False for both, which used to let them
+    through: an infinite ``max_leverage`` silently removed the leverage cap
+    (``min(inf, scale) == scale``), and a NaN cost or threshold made every
+    trade fail its comparison, so the system went flat with no error."""
+
+    @pytest.mark.parametrize("bad", [math.nan, math.inf])
+    @pytest.mark.parametrize(
+        "field", ["target_annual_volatility", "max_leverage", "periods_per_year"]
+    )
+    def test_risk_config_rejects_non_finite(self, field: str, bad: float) -> None:
+        with pytest.raises(ValueError):
+            RiskConfig(**{field: bad})
+
+    @pytest.mark.parametrize("bad", [math.nan, math.inf])
+    @pytest.mark.parametrize(
+        "field", ["break_even_spread_bps", "reference_turnover", "required_edge_multiple"]
+    )
+    def test_cost_guard_config_rejects_non_finite(self, field: str, bad: float) -> None:
+        with pytest.raises(ValueError, match=field):
+            CostGuardConfig(**{field: bad})
+
+    @pytest.mark.parametrize("bad", [math.nan, math.inf])
+    def test_signal_threshold_rejects_non_finite(self, bad: float) -> None:
+        with pytest.raises(ValueError, match="threshold"):
+            CausalWaveletSignalGenerator(window_size=10, mode_count=3, threshold=bad)
+
+    def test_infinite_leverage_cap_from_json_is_refused(self) -> None:
+        risk = json.loads('{"max_leverage": Infinity}')
+        with pytest.raises(ValueError):
+            RiskConfig(**risk)
 
 
 # =====================================================================

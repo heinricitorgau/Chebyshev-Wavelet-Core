@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -37,6 +38,12 @@ class RiskConfig:
     drawdown_recovery_scale: float = 0.20
 
     def __post_init__(self) -> None:
+        # ``x <= 0`` is False for NaN, and json.load accepts ``NaN``/``Infinity``,
+        # so finiteness is checked explicitly: an infinite max_leverage would
+        # otherwise disable the leverage cap without any error.
+        for name in ("target_annual_volatility", "periods_per_year", "max_leverage"):
+            if not math.isfinite(getattr(self, name)):
+                raise ValueError(f"{name} must be finite")
         if self.target_annual_volatility <= 0.0 or self.volatility_lookback < 2:
             raise ValueError("target volatility must be positive and lookback must be at least two")
         if self.periods_per_year <= 0 or self.max_leverage <= 0.0:

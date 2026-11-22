@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -22,12 +23,13 @@ class CostGuardConfig:
     required_edge_multiple: float = 1.0
 
     def __post_init__(self) -> None:
-        if self.break_even_spread_bps <= 0.0:
-            raise ValueError("break_even_spread_bps must be positive")
-        if self.reference_turnover <= 0.0:
-            raise ValueError("reference_turnover must be positive")
-        if self.required_edge_multiple <= 0.0:
-            raise ValueError("required_edge_multiple must be positive")
+        # ``not x > 0`` (rather than ``x <= 0``) also rejects NaN, which would
+        # otherwise make every comparison in ``evaluate`` False and silently
+        # veto every trade; infinity is rejected for the same reason.
+        for name in ("break_even_spread_bps", "reference_turnover", "required_edge_multiple"):
+            value = getattr(self, name)
+            if not (math.isfinite(value) and value > 0.0):
+                raise ValueError(f"{name} must be positive and finite")
 
 
 class PreTradeCostGuard:

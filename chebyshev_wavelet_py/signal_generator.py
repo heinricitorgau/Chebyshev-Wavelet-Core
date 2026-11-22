@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -31,8 +32,9 @@ class CausalWaveletSignalGenerator:
             raise ValueError("mode_count must be positive")
         if not 0 <= self.signal_mode < self.mode_count:
             raise ValueError("signal_mode must index a retained mode")
-        if self.threshold < 0:
-            raise ValueError("threshold must be non-negative")
+        if not (math.isfinite(self.threshold) and self.threshold >= 0):
+            # NaN slipped past ``threshold < 0`` and zeroed every signal.
+            raise ValueError("threshold must be non-negative and finite")
 
     def transform(self, returns: np.ndarray) -> dict[str, np.ndarray]:
         """Return causal coefficients, cross-sectional scores, and signals.
