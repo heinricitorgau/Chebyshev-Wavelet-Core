@@ -171,6 +171,8 @@ def _validate(config: SystemConfig) -> None:
         raise ConfigurationError("unit_shares and stop_loss_pct are invalid")
     if indicators.wavelet_window_size < 2 or indicators.wavelet_mode_count < 1:
         raise ConfigurationError("wavelet dimensions are invalid")
+    if indicators.wavelet_mode_count > indicators.wavelet_window_size:
+        raise ConfigurationError("wavelet_mode_count cannot exceed wavelet_window_size")
     if not 0 <= indicators.wavelet_signal_mode < indicators.wavelet_mode_count:
         raise ConfigurationError("wavelet_signal_mode must index a retained mode")
     if not 1 <= indicators.sma_fast_window < indicators.sma_slow_window:

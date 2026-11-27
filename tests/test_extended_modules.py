@@ -562,6 +562,19 @@ class TestNonFiniteConfiguration:
         with pytest.raises(ValueError, match="threshold"):
             CausalWaveletSignalGenerator(window_size=10, mode_count=3, threshold=bad)
 
+    @pytest.mark.parametrize("mode_count", [5, 8])
+    def test_signal_refuses_more_modes_than_window_samples(self, mode_count: int) -> None:
+        """Beyond ``window_size`` modes the U basis on the window nodes is rank
+        deficient, so the pseudo-inverse returns a minimum-norm solution in which
+        a retained mode's coefficient changes with how many modes follow it (for
+        a 4-sample window, mode 1 moved from 0.728 to 0.213 going from 5 to 6
+        modes). That is not a feature of the data, so it is refused."""
+        with pytest.raises(ValueError, match="window_size"):
+            CausalWaveletSignalGenerator(window_size=4, mode_count=mode_count)
+
+    def test_signal_accepts_as_many_modes_as_window_samples(self) -> None:
+        CausalWaveletSignalGenerator(window_size=4, mode_count=4)
+
     def test_infinite_leverage_cap_from_json_is_refused(self) -> None:
         risk = json.loads('{"max_leverage": Infinity}')
         with pytest.raises(ValueError):
@@ -742,6 +755,14 @@ class TestConfigLoader:
         path = tmp_path / "wrongport.json"
         path.write_text(json.dumps(raw), encoding="utf-8")
         with pytest.raises(ConfigurationError, match="Paper Trading port"):
+            ConfigLoader(path).load()
+
+    def test_more_wavelet_modes_than_window_samples_is_rejected(self, tmp_path: Path) -> None:
+        raw = json.loads((REPO_ROOT / "config.json").read_text(encoding="utf-8"))
+        raw["indicators"]["wavelet_mode_count"] = raw["indicators"]["wavelet_window_size"] + 1
+        path = tmp_path / "modes.json"
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        with pytest.raises(ConfigurationError, match="wavelet_mode_count"):
             ConfigLoader(path).load()
 
     def test_unknown_setting_in_a_section_is_rejected(self, tmp_path: Path) -> None:

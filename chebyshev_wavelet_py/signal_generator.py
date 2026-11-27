@@ -30,6 +30,11 @@ class CausalWaveletSignalGenerator:
             raise ValueError("window_size must be at least two")
         if self.mode_count < 1:
             raise ValueError("mode_count must be positive")
+        if self.mode_count > self.window_size:
+            # More modes than samples makes the basis rank deficient: pinv then
+            # returns a minimum-norm solution in which a mode's coefficient
+            # depends on how many higher modes were retained.
+            raise ValueError("mode_count cannot exceed window_size")
         if not 0 <= self.signal_mode < self.mode_count:
             raise ValueError("signal_mode must index a retained mode")
         if not (math.isfinite(self.threshold) and self.threshold >= 0):
