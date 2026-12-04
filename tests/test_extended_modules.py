@@ -411,6 +411,13 @@ class TestStopLoss:
             {"entry_price": 10.0, "current_price": -1.0},
             {"entry_price": 10.0, "current_price": 9.0, "stop_loss_pct": 0.0},
             {"entry_price": 10.0, "current_price": 9.0, "stop_loss_pct": 1.0},
+            # A NaN price fails ``<= 0`` as well as the stop comparison, so it
+            # used to report "not breached" for a price that was never known.
+            {"entry_price": 10.0, "current_price": float("nan")},
+            {"entry_price": float("nan"), "current_price": 5.0},
+            {"entry_price": 10.0, "current_price": float("inf")},
+            {"entry_price": float("inf"), "current_price": 5.0},
+            {"entry_price": 10.0, "current_price": 9.0, "stop_loss_pct": float("nan")},
         ],
     )
     def test_invalid_stop_inputs_are_rejected(self, kwargs: dict) -> None:

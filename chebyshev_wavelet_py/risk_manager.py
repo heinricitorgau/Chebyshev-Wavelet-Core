@@ -231,8 +231,14 @@ class RiskManager:
         so it cannot trigger a stop that market data would not, while making the
         quoted boundary price behave as the caller intends.
         """
-        if entry_price <= 0.0 or current_price <= 0.0:
-            raise ValueError("entry_price and current_price must be positive")
+        # ``price <= 0`` is False for NaN, and a NaN loss fraction then fails the
+        # stop comparison too, so an unknown price would report "not breached"
+        # instead of erroring; an infinite price is equally not a quote.
+        if not (
+            math.isfinite(entry_price) and math.isfinite(current_price)
+            and entry_price > 0.0 and current_price > 0.0
+        ):
+            raise ValueError("entry_price and current_price must be positive and finite")
         if not 0.0 < stop_loss_pct < 1.0:
             raise ValueError("stop_loss_pct must lie between zero and one")
         loss_fraction = (entry_price - current_price) / entry_price
