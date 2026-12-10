@@ -70,6 +70,12 @@ class PreTradeCostGuard:
             out=np.full_like(expected_edge, np.inf, dtype=float),
             where=required_edge > 0.0,
         )
+        # A non-finite edge or turnover has no meaningful ratio: without this, a
+        # NaN turnover fell through to the ``inf`` fill and an infinite one
+        # divided to 0, so a rejected trade's audit record claimed it cleared (or
+        # missed) the hurdle by a definite margin.  Zero turnover keeps ``inf``;
+        # the signal does not enter the ratio, so a NaN signal leaves it intact.
+        efficiency = np.where(np.isfinite(expected_edge) & np.isfinite(turnover), efficiency, np.nan)
         return {
             "signal": guarded_signal,
             "approved": approved,

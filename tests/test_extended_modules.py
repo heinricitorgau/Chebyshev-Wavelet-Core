@@ -1323,3 +1323,24 @@ class TestDividendAdjustment:
         with pytest.raises(PriceQualityError):
             asyncio.run(scenario())
         assert stub.requests == [], "no bars should have been requested"
+
+
+def test_cost_guard_efficiency_is_nan_for_rejected_non_finite_inputs():
+    # A NaN or infinite turnover/edge is rejected, and its audit record must not
+    # claim the trade cleared the hurdle (inf) or missed it by a measured margin (0).
+    guard = PreTradeCostGuard()
+    out = guard.evaluate(
+        np.ones(5),
+        np.array([5.0, np.nan, 5.0, 5.0, np.inf]),
+        np.array([1.0, 1.0, np.nan, np.inf, 1.0]),
+    )
+    assert out["approved"].tolist() == [True, False, False, False, False]
+    assert np.isfinite(out["efficiency_ratio"][0])
+    assert np.all(np.isnan(out["efficiency_ratio"][1:]))
+
+
+def test_cost_guard_zero_turnover_keeps_infinite_efficiency():
+    # No projected turnover means no cost hurdle: a positive edge clears it outright.
+    out = PreTradeCostGuard().evaluate(1.0, 5.0, 0.0)
+    assert bool(out["approved"])
+    assert out["efficiency_ratio"] == np.inf
