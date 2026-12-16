@@ -24,6 +24,11 @@ _STOP_LOSS_TOLERANCE = 1e-12
 # above the cash it was derived from.
 _SETTLEMENT_TOLERANCE = 1e-9
 
+# Relative slack for snapping ``cash / price`` to a whole share count.  The
+# quotient carries a few units in the last place (about 1e-16 relative); 1e-12
+# covers that while staying below a one-cent shortfall on any balance under 1e10.
+_SHARE_COUNT_TOLERANCE = 1e-12
+
 
 @dataclass(frozen=True)
 class RiskConfig:
@@ -193,14 +198,23 @@ class RiskManager:
         unit_shares: int = 1000,
         allow_odd_lots: bool = True,
     ) -> ShareQuantity:
-        """Convert available cash into board lots and optional odd lots."""
+        """Convert available cash into board lots and optional odd lots.
+
+        A quotient within representation error of a whole number is taken as
+        that number before flooring.  ``10050.0 / 10.05`` evaluates to
+        ``999.9999999999999``, so a plain floor bought 999 shares with the exact
+        price of 1000 -- and no board lot at all when odd lots are disabled.
+        """
         if not np.isfinite(available_cash) or available_cash < 0.0:
             raise ValueError("available_cash must be finite and non-negative")
         if not np.isfinite(reference_price) or reference_price <= 0.0:
             raise ValueError("reference_price must be finite and positive")
         if not isinstance(unit_shares, int) or unit_shares < 1:
             raise ValueError("unit_shares must be a positive integer")
-        affordable = int(np.floor(available_cash / reference_price))
+        quotient = available_cash / reference_price
+        nearest = np.rint(quotient)
+        at_boundary = abs(quotient - nearest) <= _SHARE_COUNT_TOLERANCE * nearest
+        affordable = int(nearest if at_boundary else np.floor(quotient))
         board_lots = affordable // unit_shares
         board_shares = board_lots * unit_shares
         odd_shares = affordable - board_shares if allow_odd_lots else 0

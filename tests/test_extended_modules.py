@@ -325,7 +325,8 @@ class TestShareQuantity:
         assert quantity.odd_lot_shares == 199
         assert quantity.total_shares == 199
 
-    @pytest.mark.parametrize("price", [33.33, 0.1, 7.7, 123.45, 1234.5])
+    # 10.05, 10.3 and 33.95 are quotable prices at which the plain floor fails.
+    @pytest.mark.parametrize("price", [33.33, 0.1, 7.7, 123.45, 1234.5, 10.05, 10.3, 33.95])
     def test_lot_boundary_is_exact_despite_float_division(self, price: float) -> None:
         """Cash for exactly N lots must buy N lots, not N lots minus one share.
 
@@ -341,6 +342,14 @@ class TestShareQuantity:
             )
             assert quantity.board_lots == lots
             assert quantity.odd_lot_shares == 0
+
+    def test_one_cent_short_of_a_lot_does_not_buy_the_lot(self) -> None:
+        """The boundary slack must not round a real shortfall up to a full lot."""
+        for price in (10.05, 33.95, 1234.5):
+            for lots in (1, 1000):
+                cash = price * 1000 * lots - 0.01
+                quantity = RiskManager.calculate_share_quantity(cash, price, unit_shares=1000)
+                assert quantity.total_shares == 1000 * lots - 1
 
     def test_notional_never_exceeds_available_cash(self) -> None:
         rng = np.random.default_rng(1234)
