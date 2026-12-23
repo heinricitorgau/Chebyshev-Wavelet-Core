@@ -1299,6 +1299,32 @@ class TestDividendAdjustment:
         with pytest.raises(PriceQualityError, match="periods_per_year must be positive"):
             implied_dividend_yield(prices, prices, periods_per_year=periods_per_year)
 
+    @pytest.mark.parametrize("series", ["adjusted", "unadjusted"])
+    def test_an_infinite_price_is_rejected_not_dropped(self, series: str) -> None:
+        """+inf passed the positivity check, gave an infinite yield, and the
+        spread then discarded that instrument without a word."""
+        periods = 252
+        unadjusted = np.full((periods + 1, 3), 100.0)
+        ramp = np.linspace(0.0, 1.0, periods + 1)[:, None]
+        adjusted = 100.0 * np.exp(ramp * np.array([0.01, 0.025, 0.042])[None, :])
+        target = adjusted if series == "adjusted" else unadjusted
+        target[-1, 2] = math.inf
+        with pytest.raises(PriceQualityError, match="must be finite"):
+            dividend_drag_spread(adjusted, unadjusted, periods_per_year=periods)
+
+    def test_a_missing_endpoint_leaves_that_instrument_out(self) -> None:
+        """NaN is missing data, not corruption: it yields NaN and the spread
+        is taken over the instruments that have both endpoints."""
+        periods = 252
+        unadjusted = np.full((periods + 1, 3), 100.0)
+        ramp = np.linspace(0.0, 1.0, periods + 1)[:, None]
+        adjusted = 100.0 * np.exp(ramp * np.array([0.01, 0.025, 0.042])[None, :])
+        adjusted[0, 2] = np.nan
+        yields = implied_dividend_yield(adjusted, unadjusted, periods_per_year=periods)
+        assert math.isnan(yields[2])
+        spread = dividend_drag_spread(adjusted, unadjusted, periods_per_year=periods)
+        assert spread == pytest.approx(0.025 - 0.01, abs=1e-9)
+
     def test_drag_spread_measures_the_cross_sectional_difference(self) -> None:
         """A uniform yield cancels in a ranking; the spread is what does not."""
         periods = 252

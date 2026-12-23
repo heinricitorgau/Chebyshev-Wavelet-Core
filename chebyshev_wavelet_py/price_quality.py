@@ -75,6 +75,12 @@ def implied_dividend_yield(
     two total drifts over the same window is the payout.  Returns one value per
     instrument; the spread across that vector is the size of the false ranking
     signal an unadjusted panel would carry.
+
+    A NaN marks a missing observation: an instrument whose first or last row is
+    NaN gets a NaN yield, which :func:`dividend_drag_spread` leaves out.  An
+    infinite price is not missing data but a corrupt feed, and is rejected --
+    left in, it would produce an infinite yield that the spread then drops just
+    as silently, understating the bias this guard exists to measure.
     """
     if periods_per_year <= 0:
         raise PriceQualityError("periods_per_year must be positive")
@@ -88,6 +94,8 @@ def implied_dividend_yield(
         raise PriceQualityError("the two price series must share the same shape")
     if adjusted.shape[0] < 2:
         raise PriceQualityError("at least two observations are required")
+    if np.any(np.isinf(adjusted)) or np.any(np.isinf(unadjusted)):
+        raise PriceQualityError("prices must be finite; got an infinite value")
     if np.any(adjusted <= 0.0) or np.any(unadjusted <= 0.0):
         raise PriceQualityError("prices must be strictly positive")
 
