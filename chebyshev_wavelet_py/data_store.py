@@ -167,6 +167,19 @@ def _parquet_modules() -> tuple[Any, Any]:
     return pa, pq
 
 
+def _ends_without_newline(path: Path) -> bool:
+    """True when ``path`` is a non-empty file whose last byte is not a newline."""
+    try:
+        with path.open("rb") as handle:
+            handle.seek(0, 2)
+            if handle.tell() == 0:
+                return False
+            handle.seek(-1, 2)
+            return handle.read(1) != b"\n"
+    except FileNotFoundError:
+        return False
+
+
 def _parse_bool(value: str) -> bool:
     return value.strip().lower() in {"1", "true", "yes"}
 
@@ -184,13 +197,20 @@ class DataStore:
         self._lock = threading.Lock()
 
     def append_decision(self, decision: Mapping[str, Any]) -> None:
-        """Append one decision as a JSON object, including an UTC timestamp."""
+        """Append one decision as a JSON object, including an UTC timestamp.
+
+        If an earlier process was killed mid-write, the log ends in a torn line
+        with no newline.  The new record is started on a fresh line so it is not
+        glued onto that fragment and lost with it; the fragment itself is left in
+        place and ``replay`` reports it by line number.
+        """
         record = {"timestamp": datetime.now(timezone.utc).isoformat(), **dict(decision)}
         encoded = json.dumps(record, sort_keys=True, default=str, separators=(",", ":"))
         with self._lock:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            prefix = "\n" if _ends_without_newline(self.log_path) else ""
             with self.log_path.open("a", encoding="utf-8") as handle:
-                handle.write(encoded + "\n")
+                handle.write(prefix + encoded + "\n")
                 handle.flush()
 
     async def append_decision_async(self, decision: Mapping[str, Any]) -> None:

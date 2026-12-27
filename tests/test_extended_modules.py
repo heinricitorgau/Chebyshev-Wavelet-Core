@@ -661,6 +661,18 @@ class TestDataStoreJsonl:
         with pytest.raises(RuntimeError, match="malformed JSONL"):
             list(DataStore(path).replay())
 
+    def test_append_after_a_torn_last_line_does_not_merge_into_it(
+        self, tmp_path: Path
+    ) -> None:
+        """A run killed mid-write leaves a final line with no newline; the next
+        record must start on its own line rather than be glued onto the torn one."""
+        path = tmp_path / "decisions.jsonl"
+        path.write_text('{"seq": 1}\n{"seq": 2', encoding="utf-8")
+        DataStore(path).append_decision({"seq": 3})
+        lines = path.read_text(encoding="utf-8").splitlines()
+        assert lines[:2] == ['{"seq": 1}', '{"seq": 2']
+        assert json.loads(lines[2])["seq"] == 3
+
     def test_blank_lines_are_skipped(self, tmp_path: Path) -> None:
         path = tmp_path / "decisions.jsonl"
         path.write_text('{"a": 1}\n\n   \n{"a": 2}\n', encoding="utf-8")
