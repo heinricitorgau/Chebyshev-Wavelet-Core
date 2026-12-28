@@ -44,9 +44,31 @@ $k=3,\ M=4$ 所建構的 OMI 與論文 Eq. (4.9) **逐項比對誤差為零**，
 
 <p align="center"><img src="figures/fig_varcoef.png" alt="y' + t y = t 的小波解與精確解，誤差達機器精度" width="80%"></p>
 
-### 4. 與形式化證明交叉比對
+### 4. 關鍵公式已在 Lean 4 中證明
 
-建構中的關鍵性質——OMI 的區塊係數、POM 背後的 Chebyshev-$U$ 線性化公式、正交歸一性，以及 POM 的投影特徵化——都已在 Lean 4 中證明，而 [`verify/verify_lean_agreement.m`](verify/verify_lean_agreement.m) 會把每個已證的閉式結果與 MATLAB 實際建構的矩陣逐項比對。兩軌各自正確不等於兩軌一致；這支腳本就是兩者之間的橋，CI 在每次變更時都會執行它。
+Lean 原始碼在 [`lean/`](lean/)，Lean 工具鏈與 Mathlib 的 commit 皆已固定。下表各項都已證明，沒有 `sorry`，也沒有使用 Lean 三個標準公理以外的公理：
+
+| 敘述 | Lean 定理 |
+| --- | --- |
+| OMI 整格積分區塊 `Nblk` | [`integral_chebyshevU_neg_one_one`](lean/MyMathLib/Wavelet/Integration.lean#L77), [`nblk_coeff`](lean/MyMathLib/Wavelet/Integration.lean#L146) |
+| OMI 格內部分積分區塊 `Mblk`（截斷前） | [`integral_wavelet_partial`](lean/MyMathLib/Wavelet/Integration.lean#L237) |
+| POM 背後的 Chebyshev-$U$ 線性化公式 | [`U_mul_U`](lean/MyMathLib/Wavelet/Product.lean#L210) |
+| $[-1,1]$ 上的 Chebyshev-$U$ 正交性 | [`chebyshevU_orthogonality`](lean/MyMathLib/Wavelet/Orthogonality.lean#L82) |
+| 小波正交歸一性（同格與跨格） | [`withinCellOrthonormal`](lean/MyMathLib/Wavelet/Orthogonality.lean#L143), [`wavelet_orthog_of_cell_ne`](lean/MyMathLib/Wavelet/Orthogonality.lean#L60) |
+| POM 對稱性 | [`pomEntry_symm`](lean/MyMathLib/Wavelet/Product.lean#L47) |
+| POM 投影特徵化 | [`pom_projection`](lean/MyMathLib/Wavelet/Product.lean#L157) |
+
+要自行檢查證明，請先安裝 [elan](https://github.com/leanprover/elan)，再執行：
+
+```bash
+cd lean
+lake exe cache get    # 下載預先編譯的 Mathlib，檔案很大
+lake build            # 上表定理若出現 sorry 或新的公理，也會編譯失敗
+```
+
+**未涵蓋的範圍。** 證明的對象是依 MATLAB 約定寫成的數學定義，不是 MATLAB 程式；MATLAB 程式本身沒有經過形式化驗證。組裝後的矩陣等式 $\int_0^t\Psi = P\,\Psi$（4.8）與 POM 的對應等式（4.16）沒有在 Lean 中敘述或證明，只做了數值檢查。
+
+[`verify/verify_lean_agreement.m`](verify/verify_lean_agreement.m) 把 MATLAB 建構的矩陣與手動抄進 MATLAB 的上述公式比對。它不會執行 Lean，因此無法發現抄寫錯誤或證明失效。CI 以兩個獨立的 job 分別執行這支腳本與 Lean 編譯。
 
 ### 5. 案例研究：用在真實市場上，沒有找到可交易的訊號
 
@@ -72,7 +94,7 @@ setup_paths
 [P, ~, info] = build_chebyshev_matrices(3, 4, false, [], 'Verify', true);
 disp(info.verify)          % paperEq49: 0  <- 與 Eq.(4.9) 逐項相符
 
-verify_lean_agreement      % Lean 已證公式 vs 上面建構的矩陣
+verify_lean_agreement      % 上面建構的矩陣 vs 抄自 Lean 的公式
 demo_omi_pom               % 產生本 README 的所有圖，約數分鐘
 ```
 

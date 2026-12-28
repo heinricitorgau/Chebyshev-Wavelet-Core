@@ -6,8 +6,9 @@ function run_ci_checks()
 %     1. checkcode 靜態檢查：所有 .m 檔皆須無任何訊息。
 %     2. 核心數學：build_chebyshev_matrices(3, 4) 與論文 Eq.(4.9) 逐項誤差
 %        須為 0，正交歸一性與積分精確性須達機器精度。
-%     3. 雙軌一致性：verify_lean_agreement 須回報「全數相符」，即 Lean
-%        已證定理的閉式結果與 MATLAB 實際建構的矩陣逐項一致（含 POM）。
+%     3. 雙軌一致性：verify_lean_agreement 須回報「全數相符」，即抄自
+%        Lean 定理的閉式與 MATLAB 實際建構的矩陣逐項一致（含 POM）。此步
+%        不執行 Lean；證明由 CI 的 lean job 以 lake build 檢查。
 %
 %   刻意不執行 demo_omi_pom：它需要連網抓資料且需數分鐘，並會覆寫
 %   figures/ 下的 PNG。CI 只檢查可離線、可決定性重現的性質。
@@ -62,13 +63,13 @@ if ~(v.integrationExactness <= 1e-12)
 end
 
 % ---------------------------------------------------------------------
-% 3. 雙軌一致性：Lean 已證定理 vs MATLAB 實作
+% 3. 雙軌一致性：抄自 Lean 的閉式 vs MATLAB 實作（不執行 Lean）
 % ---------------------------------------------------------------------
 fprintf('\n');
 results = verify_lean_agreement();
 if ~results.pass
     error('run_ci_checks:lean', ...
-        'verify_lean_agreement reports a mismatch between the Lean theorems and the MATLAB matrices.');
+        'verify_lean_agreement reports a mismatch between the formulas copied from Lean and the MATLAB matrices.');
 end
 
 fprintf('\nAll CI checks passed.\n');

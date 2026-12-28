@@ -56,13 +56,37 @@ $y'+t\,y=t$ is solved to **$5.2\times10^{-16}$ — machine precision** — at $k
 
 <p align="center"><img src="figures/fig_varcoef.png" alt="Wavelet solution of y' + t y = t against the exact solution, with error at machine precision" width="80%"></p>
 
-### 4. It is cross-checked against formal proofs
+### 4. Its key formulas are proved in Lean 4
 
-Key properties of the construction — the OMI's block coefficients, the Chebyshev-$U$
-linearisation behind the POM, orthonormality, and the POM's projection characterisation — are
-proved in Lean 4, and [`verify/verify_lean_agreement.m`](verify/verify_lean_agreement.m) compares
-each proved closed form against the matrices MATLAB actually builds. Two correct tracks are not the
-same as two *agreeing* tracks; this script is the bridge, and CI runs it on every change.
+The Lean sources are in [`lean/`](lean/), with the Lean toolchain and Mathlib commit pinned. Each
+statement below is proved, with no `sorry` and no axioms beyond Lean's standard three:
+
+| Statement | Lean theorem |
+| --- | --- |
+| OMI whole-cell block `Nblk` | [`integral_chebyshevU_neg_one_one`](lean/MyMathLib/Wavelet/Integration.lean#L77), [`nblk_coeff`](lean/MyMathLib/Wavelet/Integration.lean#L146) |
+| OMI partial-cell block `Mblk`, before truncation | [`integral_wavelet_partial`](lean/MyMathLib/Wavelet/Integration.lean#L237) |
+| Chebyshev-$U$ linearisation behind the POM | [`U_mul_U`](lean/MyMathLib/Wavelet/Product.lean#L210) |
+| Chebyshev-$U$ orthogonality on $[-1,1]$ | [`chebyshevU_orthogonality`](lean/MyMathLib/Wavelet/Orthogonality.lean#L82) |
+| Wavelet orthonormality, within and across cells | [`withinCellOrthonormal`](lean/MyMathLib/Wavelet/Orthogonality.lean#L143), [`wavelet_orthog_of_cell_ne`](lean/MyMathLib/Wavelet/Orthogonality.lean#L60) |
+| POM symmetry | [`pomEntry_symm`](lean/MyMathLib/Wavelet/Product.lean#L47) |
+| POM projection characterisation | [`pom_projection`](lean/MyMathLib/Wavelet/Product.lean#L157) |
+
+To check the proofs yourself, install [elan](https://github.com/leanprover/elan), then:
+
+```bash
+cd lean
+lake exe cache get    # prebuilt Mathlib, a large download
+lake build            # also fails if a theorem above gains a sorry or a new axiom
+```
+
+**What this does not cover.** The proofs are about mathematical definitions written to match the
+MATLAB conventions, not about the MATLAB program, which is not formally verified. The assembled
+matrix equations, $\int_0^t\Psi = P\,\Psi$ (4.8) and its POM counterpart (4.16), are not stated or
+proved in Lean; they are checked numerically.
+
+[`verify/verify_lean_agreement.m`](verify/verify_lean_agreement.m) compares the matrices MATLAB
+builds with these formulas, copied into MATLAB by hand. It does not run Lean, so it cannot detect a
+copying error or a broken proof. CI runs that script and the Lean build as separate jobs.
 
 ### 5. Case study: applied to real markets, it finds no tradeable signal
 
@@ -95,7 +119,7 @@ setup_paths
 [P, ~, info] = build_chebyshev_matrices(3, 4, false, [], 'Verify', true);
 disp(info.verify)          % paperEq49: 0  <- element-wise match with Eq.(4.9)
 
-verify_lean_agreement      % Lean-proved formulas vs the matrices above
+verify_lean_agreement      % matrices above vs formulas copied from Lean
 demo_omi_pom               % every figure in this README, a few minutes
 ```
 

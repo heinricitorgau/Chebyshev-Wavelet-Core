@@ -33,10 +33,26 @@ jobs:
         with:
           release: ${{ matrix.release }}
 
-      - name: checkcode, Eq.(4.9), and Lean agreement
+      - name: checkcode, Eq.(4.9), and Lean-derived formulas
         uses: matlab-actions/run-command@v2
         with:
           command: addpath('verify'); run_ci_checks
+
+  lean:
+    name: Lean proofs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the proofs
+        # --wfail turns the `sorry` warning into a failure; AxiomCheck.lean
+        # rejects custom axioms in the theorems the README cites.
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          build-args: --wfail
+          test: false
+          lint: false
 
   python:
     name: Python ${{ matrix.python-version }}${{ matrix.ib && ' + ib_async' || '' }}

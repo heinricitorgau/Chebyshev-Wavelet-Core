@@ -24,8 +24,9 @@ abstract: >-
   the product operation matrix (POM) for second-kind Chebyshev wavelets,
   derived for arbitrary resolution k and order M, verified element-wise
   against Eq. (4.9) of Nigam and Alam (Tamkang Journal of Mathematics, 2026)
-  with zero error, and cross-checked against Lean 4 proofs. Includes a case
-  study applying the basis to real FX and ETF data with causal features and
+  with zero error. Key entry formulas are proved in Lean 4 (sources in lean/)
+  and compared numerically with the MATLAB matrices; the MATLAB code itself is
+  not formally verified. Includes a case study applying the basis to real FX and ETF data with causal features and
   calibrated null tests.
 keywords:
   - Chebyshev wavelets

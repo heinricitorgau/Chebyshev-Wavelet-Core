@@ -28,7 +28,8 @@ dataio/     load_fx_data.m              ECB 外匯日資料（Frankfurter API）
             load_fx_carry.m             G10 短期利率（FRED）
             load_etf_data.m             31 檔國家／產業 ETF（Yahoo）
 demos/      demo_omi_pom.m              十二節示範，產生 README 與 docs 所有圖檔
-verify/     verify_lean_agreement.m     Lean 已證定理 vs MATLAB 實作的逐項比對
+verify/     verify_lean_agreement.m     抄自 Lean 的閉式 vs MATLAB 實作（不執行 Lean）
+lean/       MyMathLib/Wavelet/*.lean   Lean 4 證明；AxiomCheck.lean 檢查 sorry 與公理（cd lean && lake build）
             run_ci_checks.m             CI 執行的 MATLAB 檢查（checkcode、Eq.(4.9)、Lean 一致性）
 docs/       MATH.md, APPLICATIONS.md, USAGE.md（及 .zh-TW.md）  完整文件
             PAPER_OUTLINE.md, PAPER_DRAFT.md  方法論論文大綱與草稿
@@ -143,7 +144,7 @@ disp(info.verify)
 % 因果性：leakTest 必須為 0
 [~,~,~,d] = wavelet_features(S, T, 'Verify', true);
 
-% 雙軌一致性：Lean 已證定理 vs MATLAB 實作（應回報「全數相符」）
+% 雙軌一致性：抄自 Lean 的閉式 vs MATLAB 實作，不執行 Lean（應回報「全數相符」）
 verify_lean_agreement
 ```
 
