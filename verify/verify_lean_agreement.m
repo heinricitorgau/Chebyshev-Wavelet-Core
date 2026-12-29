@@ -2,7 +2,11 @@ function results = verify_lean_agreement(opts)
 %VERIFY_LEAN_AGREEMENT 檢驗 Lean 形式化證明的公式與本專案 MATLAB 實作是否相符
 %
 %   本專案採雙軌開發：數值實作在 MATLAB，數學性質在 Lean 4 形式化
-%   （MyMathLib/Wavelet/，分支 wavelet-orthogonality）。
+%   （本 repo 的 lean/MyMathLib/Wavelet/，以 cd lean && lake build 編譯）。
+%
+%   **本腳本不執行 Lean。** 以下公式是手動抄進 MATLAB 的，故本腳本無法
+%   發現抄寫錯誤或證明失效，也不代表 MATLAB 程式本身經過形式化驗證。
+%   證明由 lake build 檢查，CI 中是另一個獨立的 job。
 %
 %   **兩軌各自正確並不等於兩軌一致。** Lean 若形式化的是另一組約定下的基底，
 %   證得再漂亮也對這份 MATLAB 程式碼毫無保證。本腳本就是那座橋：把 Lean
@@ -33,14 +37,15 @@ function results = verify_lean_agreement(opts)
 %         U_{-1}=0、U_{-n}=-U_{n-2}，故不需 min 上限）。對應 MATLAB 的
 %         Lambda 張量。僅比對 l+j <= M-1，其餘為 Lambda 已截斷的高階項。
 %
-%   Nblk、Mblk 與 Lambda 皆通過，故**OMI 與 POM 的核心皆已完成雙軌驗證**。
+%   Nblk、Mblk 與 Lambda 皆通過，故 OMI 的區塊係數與 POM 的線性化皆與 Lean 閉式相符。
 %
 %     pomEntry_symm / pom_projection
 %         POM 的對稱性，以及「投影特徵化」：POM 的展開對每個保留的基底函數
 %         psi_c 與 f*psi_b 有相同的加權內積，即殘差正交於保留子空間。對應
 %         build_chebyshev_matrices 的 pomSymmetry 與 pomProjection 檢驗。
 %
-%   至此論文的兩個運算矩陣（OMI 與 POM）核心性質皆已完成雙軌驗證。
+%   組裝後的矩陣等式（論文 Eq. 4.8、4.16）並未在 Lean 中敘述或證明，僅由
+%   build_chebyshev_matrices 的 Verify 做數值檢查。
 %
 %   ---------------------------------------------------------------------
 %   語法
@@ -276,7 +281,7 @@ results.pass = (results.nblkMaxErr <= opts.Tol) && ...
 fprintf('-----------------------------------------------------------------\n');
 fprintf('共比對 %d 項。\n', results.nChecks);
 if results.pass
-    fprintf('結果：全數相符。Lean 已證定理與 MATLAB 實作一致。\n');
+    fprintf('結果：全數相符。MATLAB 實作與抄自 Lean 的閉式一致（本腳本未執行 Lean）。\n');
 else
     fprintf('結果：**不相符**。兩軌已分歧，須先查明原因再引用任何形式化主張。\n');
 end

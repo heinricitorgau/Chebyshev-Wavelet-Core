@@ -28,8 +28,9 @@ dataio/     load_fx_data.m              ECB 外匯日資料（Frankfurter API）
             load_fx_carry.m             G10 短期利率（FRED）
             load_etf_data.m             31 檔國家／產業 ETF（Yahoo）
 demos/      demo_omi_pom.m              十二節示範，產生 README 與 docs 所有圖檔
-verify/     verify_lean_agreement.m     Lean 已證定理 vs MATLAB 實作的逐項比對
-            run_ci_checks.m             CI 執行的 MATLAB 檢查（checkcode、Eq.(4.9)、Lean 一致性）
+verify/     verify_lean_agreement.m     抄自 Lean 的閉式 vs MATLAB 實作（不執行 Lean）
+            run_ci_checks.m             CI 執行的 MATLAB 檢查（checkcode、Eq.(4.9)、Lean 公式比對）
+lean/       MyMathLib/Wavelet/*.lean   Lean 4 證明；AxiomCheck.lean 檢查 sorry 與公理（cd lean && lake build）
 docs/       MATH.md, APPLICATIONS.md, USAGE.md（及 .zh-TW.md）  完整文件
             PAPER_OUTLINE.md, PAPER_DRAFT.md  方法論論文大綱與草稿
 figures/    README 與 docs 使用的 PNG（由示範腳本產生，勿手動編輯）
@@ -123,7 +124,7 @@ grep -nE '\b(corr|tiedrank|fitlm|fitclinear|glmfit|nanmean|zscore|prctile|quanti
 
 ## 驗證方式
 
-CI（`.github/workflows/ci.yml`）在 MATLAB R2021a 與最新版上執行 `verify/run_ci_checks.m`（checkcode 全檔、Eq.(4.9) 誤差 0、`verify_lean_agreement` 全數相符），並以 grep 強制「無工具箱相依」；Python 則在 3.10（無 `ib_async`，IB 測試跳過）與 3.12（含 `ib_async`）跑 pytest。本機可直接呼叫 `run_ci_checks` 重現 CI 的 MATLAB 部分。
+CI（`.github/workflows/ci.yml`）在 MATLAB R2021a 與最新版上執行 `verify/run_ci_checks.m`（checkcode 全檔、Eq.(4.9) 誤差 0、`verify_lean_agreement` 全數相符），並以 grep 強制「無工具箱相依」；Python 則在 3.10（無 `ib_async`，IB 測試跳過）與 3.12（含 `ib_async`）跑 pytest。本機可直接呼叫 `run_ci_checks` 重現 CI 的 MATLAB 部分。Lean 證明由獨立的 `lean` job 以 `lake build --wfail` 檢查。
 
 ```matlab
 % 全部檔案的靜態檢查（應全部 clean）
@@ -143,7 +144,7 @@ disp(info.verify)
 % 因果性：leakTest 必須為 0
 [~,~,~,d] = wavelet_features(S, T, 'Verify', true);
 
-% 雙軌一致性：Lean 已證定理 vs MATLAB 實作（應回報「全數相符」）
+% 雙軌一致性：抄自 Lean 的閉式 vs MATLAB 實作，不執行 Lean（應回報「全數相符」）
 verify_lean_agreement
 ```
 

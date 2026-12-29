@@ -140,7 +140,7 @@ flowchart LR
     IO[dataio<br/>資料載入與快取]
     Pipeline[pipeline<br/>去噪 / 因果特徵 / 風險濾網]
     Backtest[backtest<br/>單序列 / 橫斷面回測]
-    Verify[verify<br/>Lean 一致性檢查]
+    Verify[verify<br/>Lean 公式比對]
     Figures[figures<br/>可重現示範輸出]
   end
 
@@ -198,9 +198,10 @@ chebyshev_wavelet_core/
 │   └── load_etf_data.m              % 31 檔國家／產業 ETF，來源 Yahoo
 ├── demos/
 │   └── demo_omi_pom.m               % 示範腳本（12 個章節，見下）
+├── lean/                            % 關鍵公式的 Lean 4 證明（lake build）
 ├── verify/
-│   ├── verify_lean_agreement.m      % Lean 已證公式 vs MATLAB 實際建構的矩陣
-│   └── run_ci_checks.m              % CI 執行的檢查：checkcode、Eq.(4.9)、Lean 一致性
+│   ├── verify_lean_agreement.m      % MATLAB 建構的矩陣 vs 抄自 Lean 的公式（不執行 Lean）
+│   └── run_ci_checks.m              % CI 執行的檢查：checkcode、Eq.(4.9)、Lean 公式比對
 ├── docs/
 │   ├── MATH.md                      % 數學、驗證與論文範例
 │   ├── APPLICATIONS.md              % 案例研究：金融時間序列

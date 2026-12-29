@@ -140,7 +140,7 @@ flowchart LR
     IO[dataio<br/>load and cache data]
     Pipeline[pipeline<br/>denoise / causal features / risk filter]
     Backtest[backtest<br/>walk-forward / cross-sectional]
-    Verify[verify<br/>Lean agreement checks]
+    Verify[verify<br/>Lean-derived formula checks]
     Figures[figures<br/>reproducible demo output]
   end
 
@@ -198,9 +198,10 @@ chebyshev_wavelet_core/
 │   └── load_etf_data.m              % 31 country/sector ETFs via Yahoo
 ├── demos/
 │   └── demo_omi_pom.m               % Demo script (12 sections, see below)
+├── lean/                            % Lean 4 proofs of the key formulas (lake build)
 ├── verify/
-│   ├── verify_lean_agreement.m      % Lean-proved formulas vs the MATLAB build
-│   └── run_ci_checks.m              % What CI runs: checkcode, Eq.(4.9), Lean agreement
+│   ├── verify_lean_agreement.m      % MATLAB build vs formulas copied from Lean (does not run Lean)
+│   └── run_ci_checks.m              % What CI runs: checkcode, Eq.(4.9), Lean-derived formulas
 ├── docs/
 │   ├── MATH.md                      % The mathematics, verification and paper examples
 │   ├── APPLICATIONS.md              % Case study: financial time series
